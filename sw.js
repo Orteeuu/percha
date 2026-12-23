@@ -1,8 +1,8 @@
 // Guarda la app en el móvil para que abra sin conexión. El modelo de IA tiene su propia caché.
 // Al publicar cambios, sube el número de VERSION.
-const VERSION = 'percha-app-1';
-const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/estilos.css', 'data/etiquetas.json', 'icons/icono.svg', 'icons/icono-180.png',
-  ...['app', 'catalogo', 'clasificar', 'color', 'db', 'fotos', 'ia', 'ia-worker', 'outfits', 'vectores'].map((n) => `js/${n}.js`)];
+const VERSION = 'percha-app-2';
+const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/estilos.css', 'fuentes/cormorant.woff2', 'fuentes/inter.woff2', 'data/etiquetas.json', 'data/entrenado.json', 'icons/icono.svg', 'icons/icono-180.png',
+  ...['app', 'catalogo', 'clasificar', 'color', 'db', 'fotos', 'guia', 'ia', 'idioma', 'ia-worker', 'outfits', 'vectores'].map((n) => `js/${n}.js`)];
 self.addEventListener('install', (e) => e.waitUntil(
   caches.open(VERSION).then((c) => c.addAll(BASE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(

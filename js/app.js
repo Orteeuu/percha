@@ -5,6 +5,8 @@ import { leerFoto } from './fotos.js';
 import { colorPrincipal } from './color.js';
 import { aBase64, deBase64 } from './vectores.js';
 import { generar, explicar, queFalta, crearGusto, clave } from './outfits.js';
+import { crearGuia, perchas, reiniciar } from './guia.js';
+import { T, IDIOMAS, idioma, ponerIdioma } from './idioma.js';
 
 const TRAZOS = {
   outfits: '<path d="M12 3l1.8 5.2L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z"/><path d="M19 16v5M16.500 18.500h5"/>',
@@ -16,6 +18,7 @@ const TRAZOS = {
   galeria: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="M4 18l5-5 3.500 3.500L16 13l5 5"/>',
   no: '<path d="M6 6l12 12M18 6L6 18"/>', otro: '<path d="M4 12a8 8 0 0 1 14-5.300L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.300L4 15M4 20v-5h5"/>',
   candado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  abajo: '<path d="M5 9l7 7 7-7"/>',
   borrar: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
 };
 const icono = (n) => {
@@ -23,7 +26,7 @@ const icono = (n) => {
   t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZOS[n]}</svg>`;
   return t.content.firstChild;
 };
-// Crea elementos sin interpretar HTML: los textos siempre entran como texto.
+// Crea elementos sin interpretar HTML: los textos siempre entran como texto, y traducidos.
 function h(etq, props, ...hijos) {
   const [t, ...cl] = etq.split('.');
   const e = document.createElement(t);
@@ -31,9 +34,9 @@ function h(etq, props, ...hijos) {
   for (const [k, v] of Object.entries(props ?? {})) {
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k in e && typeof v !== 'string') e[k] = v;
-    else if (v !== undefined && v !== false) e.setAttribute(k, v);
+    else if (v !== undefined && v !== false) e.setAttribute(k, ['aria-label', 'alt', 'label'].includes(k) ? T(v) : v);
   }
-  e.append(...hijos.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
+  e.append(...hijos.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false).map((x) => (typeof x === 'string' ? T(x) : x)));
   return e;
 }
 const $ = (s) => document.querySelector(s);
@@ -43,7 +46,7 @@ function avisar(t) {
   const a = $('#aviso');
   // Un <dialog> abierto tapa todo lo demás: el aviso tiene que ir dentro.
   (hoja.open ? hoja : document.body).append(a);
-  a.textContent = t; a.classList.add('ver');
+  a.textContent = T(t); a.classList.add('ver');
   clearTimeout(relojAviso); relojAviso = setTimeout(() => a.classList.remove('ver'), 2800);
 }
 
@@ -88,27 +91,53 @@ async function votar(o, valor) {
 }
 const chips = (clase, grupo, actual, alElegir) => h(`div.fila${clase}`, null, Object.entries(grupo).map(([id, x]) =>
   h('button.chip', { 'aria-pressed': String(id === actual), onclick: () => alElegir(id) }, x.nombre ?? x)));
-const nombre = (p) => `${TIPOS[p.tipo].nombre}, ${COLORES[p.color].nombre.toLowerCase()}`;
+const nombre = (p) => `${T(TIPOS[p.tipo].nombre)}, ${T(COLORES[p.color].nombre).toLowerCase()}`;
+const tinte = (e, p) => { e.classList.add('tinte'); e.style.setProperty('--c', COLORES[p.color].hex); return e; };
 const collage = (prendas, alTocar) => h(`div.collage.n${prendas.length}`, null, prendas.map((p) => {
   const fija = alTocar && E.fijas.has(p.id);
   const img = h('img', { src: p.foto, alt: nombre(p) });
-  return alTocar ? h(`button${fija ? '.fijada' : ''}`, { 'aria-pressed': String(fija), onclick: () => alTocar(p) }, img, fija && h('span.candado', null, icono('candado'))) : h('div.pieza', null, img);
+  return tinte(alTocar ? h(`button.pieza${fija ? '.fijada' : ''}`, { 'aria-pressed': String(fija), onclick: () => alTocar(p) }, img, fija && h('span.candado', null, icono('candado'))) : h('div.pieza', null, img), p);
 }));
+// Deslizar el outfit: a la derecha me gusta, a la izquierda no.
+function deslizable(e, alSoltar) {
+  let x0 = null, y0, dx = 0, movido = false;
+  e.addEventListener('pointerdown', (ev) => { x0 = ev.clientX; y0 = ev.clientY; dx = 0; movido = false; });
+  e.addEventListener('pointermove', (ev) => {
+    if (x0 === null) return;
+    dx = ev.clientX - x0;
+    if (!movido && (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(ev.clientY - y0))) return;
+    if (!movido) { movido = true; e.style.animation = 'none'; e.setPointerCapture(ev.pointerId); }
+    e.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`; e.style.opacity = 1 - Math.min(0.6, Math.abs(dx) / 420);
+  });
+  const fin = (ev) => {
+    if (x0 === null) return;
+    x0 = null;
+    if (movido && ev.type === 'pointerup' && Math.abs(dx) > 90) return alSoltar(dx > 0 ? 1 : -1);
+    e.style.transform = e.style.opacity = '';
+  };
+  e.addEventListener('pointerup', fin); e.addEventListener('pointercancel', fin);
+  e.addEventListener('click', (ev) => { if (movido) { ev.stopPropagation(); ev.preventDefault(); movido = false; } }, true);
+  return e;
+}
+const HOY = { diario: 'ir informal', trabajo: 'trabajar', salir: 'salir', deporte: 'hacer deporte' };
+const HACE = { calor: 'calor', templado: 'fresco', frio: 'frío' };
 function vistaOutfits() {
   const falta = queFalta(E.prendas);
   const cab = h('header', null, h('h1', null, '¿Qué me pongo?'));
   if (falta.length) {
-    return [cab, h('div.vacio', null, h('i', null, icono('armario')),
+    return [cab, h('div.vacio', null, perchas(h),
       h('h2', null, E.prendas.length ? 'Ya casi está' : 'Llena tu armario'),
-      h('p.suave', null, `Para crear tu primer outfit añade ${new Intl.ListFormat('es').format(falta)}.`),
+      h('p.suave', null, T('Para crear tu primer outfit añade {0}.', new Intl.ListFormat(idioma).format(falta.map((x) => T(x))))),
       h('button.boton', { onclick: abrirAnadir }, icono('camara'), 'Añadir ropa'))];
   }
   if (!E.lista.length) regenerar();
   const o = E.lista[E.n];
   const cambiar = (k) => (id) => { E[k] = id; localStorage.setItem('percha-' + k, id); regenerar(); pintar(); };
-  const filtros = [chips('', OCASIONES, E.ocasion, cambiar('ocasion')), chips('.tiempo', TIEMPOS, E.tiempo, cambiar('tiempo'))];
+  const elegir = (k, textos, que) => h('label', null, textos[E[k]], icono('abajo'),
+    h('select', { 'aria-label': que, onchange: (e) => cambiar(k)(e.target.value) }, Object.entries(textos).map(([id, x]) => h('option', { value: id, selected: id === E[k] }, x))));
+  const filtros = [h('h1.frase', null, h('span', null, 'Hoy toca ', elegir('ocasion', HOY, 'Qué vas a hacer')), ' ', h('span', null, 'y hace ', elegir('tiempo', HACE, 'Qué tiempo hace')))];
   if (!o) {
-    return [cab, ...filtros, h('div.vacio', null, h('h2', null, 'No quedan combinaciones'),
+    return [...filtros, h('div.vacio', null, h('h2', null, 'No quedan combinaciones'),
       h('p.suave', null, 'Añade más ropa o suelta las prendas fijadas para ver outfits nuevos.'),
       E.fijas.size > 0 && h('button.boton.dos', { onclick: () => { E.fijas.clear(); regenerar(); pintar(); } }, 'Soltar prendas'))];
   }
@@ -128,15 +157,16 @@ function vistaOutfits() {
     pintar();
   };
   const redondo = (cl, ic, t, f) => h(`button.redondo${cl}`, { onclick: f }, h('i', null, icono(ic)), t);
-  return [cab, ...filtros, collage(o.prendas, fijar), h('p.motivo', null, explicar(o, E)),
+  return [...filtros, deslizable(collage(o.prendas, fijar), (v) => votar(o, v)), h('p.motivo', null, explicar(o, E)),
     h('div.acciones', null, redondo('', 'no', 'No me gusta', () => votar(o, -1)), redondo('.si', 'guardados', 'Me gusta', () => votar(o, 1)), redondo('', 'otro', 'Otro', siguiente))];
 }
 
 /* ---------- Armario ---------- */
+const tinteFoto = (p, e) => { e.style.setProperty('--c', COLORES[p.color].hex); e.querySelector('.foto').classList.add('tinte'); return e; };
 function vistaArmario() {
-  const cab = h('header', null, h('h1', null, 'Mi armario'), E.prendas.length > 0 && h('span.suave', null, `${E.prendas.length} ${E.prendas.length === 1 ? 'prenda' : 'prendas'}`));
+  const cab = h('header', null, h('h1', null, 'Mi armario'), E.prendas.length > 0 && h('span.suave', null, E.prendas.length === 1 ? '1 prenda' : T('{0} prendas', E.prendas.length)));
   if (!E.prendas.length) {
-    return [cab, h('div.vacio', null, h('i', null, icono('armario')), h('h2', null, 'Aún no hay ropa'),
+    return [cab, h('div.vacio', null, perchas(h), h('h2', null, 'Aún no hay ropa'),
       h('p.suave', null, 'Extiende cada prenda sobre un fondo liso y con buena luz: se reconoce mejor.'),
       h('button.boton', { onclick: abrirAnadir }, icono('camara'), 'Añadir ropa'))];
   }
@@ -145,22 +175,24 @@ function vistaArmario() {
   const cats = { '': 'Todo', ...Object.fromEntries(Object.entries(CATEGORIAS).filter(([k]) => hay.has(k))) };
   return [cab, chips('', cats, E.filtro, (id) => { E.filtro = id; pintar(); }),
     h('div.rejilla', null, E.prendas.filter((p) => !E.filtro || TIPOS[p.tipo].cat === E.filtro).map((p) =>
-      h('button.prenda', { onclick: () => editar(p) }, h('img', { src: p.foto, alt: '', loading: 'lazy' }), h('span', null, TIPOS[p.tipo].nombre), h('span.suave', null, COLORES[p.color].nombre))))];
+      tinteFoto(p, h('button.prenda', { onclick: () => editar(p) }, h('span.foto', null, h('img', { src: p.foto, alt: '', loading: 'lazy' })), h('span.nombre', null, TIPOS[p.tipo].nombre), h('span.suave', null, h('i.punto'), COLORES[p.color].nombre)))))];
 }
 
 /* ---------- Guardados ---------- */
 function vistaGuardados() {
   const m = porId();
   const cab = h('header', null, h('h1', null, 'Guardados'));
-  if (!E.guardados.length) return [cab, h('div.vacio', null, h('i', null, icono('guardados')), h('h2', null, 'Tus favoritos irán aquí'), h('p.suave', null, 'Pulsa Me gusta en un outfit para guardarlo.'))];
+  if (!E.guardados.length) return [cab, h('div.vacio', null, perchas(h), h('h2', null, 'Tus favoritos irán aquí'), h('p.suave', null, 'Pulsa Me gusta en un outfit para guardarlo.'))];
   return [cab, ...E.guardados.map((g) => {
     const prendas = g.prendas.map((id) => m.get(id)).filter(Boolean);
-    return h('article.guardado', null, collage(prendas), h('footer', null, `${OCASIONES[g.ocasion].nombre} · ${TIEMPOS[g.tiempo].nombre}`,
+    return h('article.guardado', null, collage(prendas), h('footer', null, `${T(OCASIONES[g.ocasion].nombre)} · ${T(TIEMPOS[g.tiempo].nombre)}`,
       h('button.icono', { 'aria-label': 'Quitar de guardados', onclick: async () => { await db.borrar('guardados', g.id); E.guardados = E.guardados.filter((x) => x.id !== g.id); pintar(); avisar('Quitado de guardados'); } }, icono('borrar'))));
   })];
 }
 
 /* ---------- Ajustes ---------- */
+const selectorIdioma = (alCambiar) => h('div.idiomas', { role: 'group', 'aria-label': 'Idioma' }, Object.entries(IDIOMAS).map(([id, n]) =>
+  h('button.chip', { 'aria-pressed': String(id === idioma), lang: id, onclick: () => { ponerIdioma(id); alCambiar(); } }, n)));
 const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pasosInstalar = () => h('ol', null, (esIOS
@@ -169,15 +201,17 @@ const pasosInstalar = () => h('ol', null, (esIOS
 function vistaAjustes() {
   const ms = localStorage.getItem('percha-ia-ms');
   return [h('header', null, h('h1', null, 'Ajustes')),
+    h('section.bloque', null, h('h2', null, 'Idioma'), selectorIdioma(pintar)),
     !instalada() && h('section.bloque', null, h('h2', null, 'Instalar en el móvil'), pasosInstalar(), esIOS && h('p.suave', null, 'Hazlo antes de añadir ropa: el icono y Safari guardan armarios separados.')),
     h('section.bloque', null, h('h2', null, 'Reconocer ropa con IA'),
       h('label.interruptor', null, 'Rellenar la ficha automáticamente', h('input', { type: 'checkbox', checked: ia.activa(), onchange: (e) => { ia.activar(e.target.checked); pintar(); } })),
       h('p.suave', null, 'Funciona dentro de tu móvil. La primera vez descarga unos 75 MB; mejor con wifi.'),
-      ms && h('p.suave', null, `Último análisis: ${(ms / 1000).toFixed(1).replace('.', ',')} segundos.`)),
+      ms && h('p.suave', null, T('Último análisis: {0} segundos.', (ms / 1000).toFixed(1).replace('.', ',')))),
     h('section.bloque', null, h('h2', null, 'Copia de seguridad'),
       h('p.suave', null, 'Tu armario solo está en este móvil. Guarda una copia para no perderlo si lo cambias o borras la app.'),
       h('button.boton.dos', { onclick: copiar, disabled: !E.prendas.length }, 'Guardar una copia'),
       h('label.boton.nada', null, 'Recuperar una copia', h('input', { type: 'file', accept: '.json,application/json', onchange: recuperar }))),
+    h('button.boton.nada', { onclick: () => { reiniciar(); E.seccion = 'outfits'; pintar(); guiar(); } }, 'Ver la guía otra vez'),
     h('section.bloque', null, h('h2', null, 'Privacidad'),
       h('p.suave', null, 'Tus fotos, tu ropa y tus gustos se quedan en este móvil: la app no los envía a nadie. No hay cuentas, anuncios ni seguimiento.'),
       h('p.suave', null, 'La página se descarga de GitHub y la IA de Hugging Face, que pueden ver tu dirección IP, como cualquier web.')),
@@ -207,7 +241,7 @@ async function recuperar(ev) {
     const ids = new Set([...prendas, ...E.prendas].map((p) => p.id));
     const vale = (x) => typeof x.id === 'string' && Array.isArray(x.prendas) && x.prendas.every((i) => ids.has(i));
     await db.importar({ prendas, votos: d.votos.filter((v) => vale(v) && Math.abs(v.valor) === 1), guardados: d.guardados.filter((g) => vale(g) && Object.hasOwn(OCASIONES, g.ocasion) && Object.hasOwn(TIEMPOS, g.tiempo)) });
-    await cargar(); E.lista = []; pintar(); avisar(`Recuperadas ${prendas.length} prendas`);
+    await cargar(); E.lista = []; pintar(); avisar(T('Recuperadas {0} prendas', prendas.length));
   } catch { avisar('Ese archivo no es una copia de Percha'); }
 }
 
@@ -242,7 +276,7 @@ function ficha(d, extra, botones) {
   const cols = h('div.colores', { role: 'group', 'aria-label': 'Color principal' }, Object.entries(COLORES).map(([id, c]) => {
     const i = h('i'); i.style.background = c.hex;
     return h('button', { type: 'button', 'aria-label': c.nombre, 'aria-pressed': String(id === d.color), onclick: (e) => {
-      d.color = id; nomColor.textContent = c.nombre;
+      d.color = id; nomColor.textContent = T(c.nombre);
       for (const b of cols.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
     } }, i);
   }));
@@ -257,18 +291,19 @@ async function procesar(archivos, camara) {
   let hechas = 0;
   try {
     for (let i = 0; i < archivos.length; i++) {
-      const cuenta = archivos.length > 1 ? ` ${i + 1} de ${archivos.length}` : '';
+      const titulo = (x) => (archivos.length > 1 ? T(x + ' {0} de {1}', i + 1, archivos.length) : x);
       const estado = h('p.suave', null, 'Un momento…'), barra = h('progress');
-      abrir(h('h2', null, 'Mirando la prenda' + cuenta), barra, estado);
+      abrir(h('h2', null, titulo('Mirando la prenda')), barra, estado);
       let f;
       try { f = await leerFoto(archivos[i]); } catch { avisar('No se ha podido abrir esa foto'); continue; }
       const d = { id: db.nuevoId(), foto: f.foto, tipo: 'camiseta', estampado: 'liso', color: colorPrincipal(f.rgba), v: null, creada: Date.now() };
       let nota = 'Rellena la ficha a mano.';
       if (ia.activa()) {
         barra.before(h('img.grande', { src: f.foto, alt: '' }));
+        estado.textContent = T('Reconociendo la prenda…');
         ia.avisos.progreso = (p) => {
-          if (p < 1) { barra.value = p; estado.textContent = `Preparando la IA, solo la primera vez: ${Math.round(p * 100)} %`; }
-          else { barra.removeAttribute('value'); estado.textContent = 'Reconociendo la prenda…'; }
+          if (p < 1) { barra.value = p; estado.textContent = T('Preparando la IA, solo la primera vez: {0} %', Math.round(p * 100)); }
+          else { barra.removeAttribute('value'); estado.textContent = T('Reconociendo la prenda…'); }
         };
         try {
           const r = await ia.analizar(f.rgba);
@@ -279,7 +314,7 @@ async function procesar(archivos, camara) {
           nota = r.tipos[0].p > 0.6 ? 'Comprueba que esté bien.' : 'No estoy del todo segura: revísalo.';
         } catch (e) { console.error(e); nota = 'La IA no ha podido con esta foto. Rellena la ficha a mano.'; }
       }
-      const guarda = await new Promise((ok) => ficha(d, [h('h2', null, 'Nueva prenda' + cuenta), h('p.suave', null, nota)],
+      const guarda = await new Promise((ok) => ficha(d, [h('h2', null, titulo('Nueva prenda')), h('p.suave', null, nota)],
         h('div.dos-col', null, h('button.boton.nada', { onclick: () => ok(false) }, 'Descartar'), h('button.boton', { onclick: () => ok(true) }, 'Guardar'))));
       if (guarda) { await db.guardar('prendas', d); E.prendas.unshift(d); hechas++; }
     }
@@ -291,7 +326,7 @@ async function procesar(archivos, camara) {
     E.lista = [];
     if (E.seccion !== 'outfits' || queFalta(E.prendas).length) E.seccion = 'armario';
     pintar();
-    avisar(hechas === 1 ? 'Prenda guardada' : `${hechas} prendas guardadas`);
+    avisar(hechas === 1 ? 'Prenda guardada' : T('{0} prendas guardadas', hechas));
     if (camara) abrirAnadir();
   }
 }
@@ -318,9 +353,34 @@ function pintar() {
   const b = Object.keys(VISTAS).map((s) => h('button', { 'aria-current': s === E.seccion ? 'page' : undefined, onclick: () => { E.seccion = s; pintar(); vista.scrollTop = 0; } }, icono(s), NOMBRES[s]));
   b.splice(2, 0, h('button.mas', { 'aria-label': 'Añadir ropa', onclick: abrirAnadir }, icono('mas')));
   $('#menu').replaceChildren(...b);
+  if (listo && E.seccion === 'outfits') guiaOutfit();
 }
+/* ---------- Guía ---------- */
+let listo = false;
+const G = crearGuia(h);
+const guiaOutfit = () => !hoja.open && G('outfit', !$('.acciones') ? [] : [
+  { en: '.frase', t: 'Dime tu plan', d: 'Toca las palabras de color para cambiar qué vas a hacer y qué tiempo hace.' },
+  { en: '.collage', t: 'Este es tu outfit', d: 'Toca una prenda para fijarla y cambiar solo el resto.' },
+  { en: '.redondo.si', t: 'Me gusta', d: 'Lo guarda en Guardados y aprende tu estilo. También puedes deslizar el outfit a la derecha.' },
+  { en: '.redondo:first-child', t: 'No me gusta', d: 'No te lo volverá a proponer. También puedes deslizar a la izquierda.' },
+  { en: '.redondo:last-child', t: 'Otro', d: 'Te enseña una combinación distinta sin opinar sobre esta.' }]);
+async function guiar() {
+  await G('menu', [
+    { t: '¡Hola! Soy tu armario', d: 'Haz fotos a tu ropa y te propongo qué ponerte. Te enseño cómo va en un momento.', extra: (repintar) => selectorIdioma(() => { pintar(); repintar(); }), boton: 'Empezar' },
+    // En iPhone el icono y Safari guardan armarios separados: primero, instalar.
+    esIOS && !instalada() && { t: 'Ponla en tu pantalla de inicio', d: 'Hazlo antes de añadir ropa, para no perderla.', extra: pasosInstalar },
+    { en: 'nav .mas', t: 'Empieza por aquí', d: 'Añade ropa con la cámara o desde tu galería. La IA mira qué prenda es y de qué color.' },
+    { en: 'nav button:nth-child(2)', t: 'Tu armario', d: 'Toda tu ropa. Toca una prenda para corregirla o borrarla.' },
+    { en: 'nav button:nth-child(1)', t: 'Outfits', d: 'Aquí te propongo qué ponerte. Con algo de arriba, algo de abajo y unos zapatos ya puedo empezar.' },
+    { en: 'nav button:nth-child(4)', t: 'Guardados', d: 'Los outfits que te han gustado.' },
+    { en: 'nav button:nth-child(5)', t: 'Ajustes', d: 'Cambia el idioma, guarda una copia de tu armario o vuelve a ver esta guía.' }]);
+  listo = true;
+  if (E.seccion === 'outfits') guiaOutfit();
+}
+
 for (const [k, g] of [['ocasion', OCASIONES], ['tiempo', TIEMPOS]]) { const v = localStorage.getItem('percha-' + k); if (v && Object.hasOwn(g, v)) E[k] = v; }
 try { await cargar(); } catch (e) { console.error(e); avisar('No se puede guardar en este navegador. ¿Estás en modo privado?'); }
 pintar();
 if (ia.falloMemoria) avisar('La IA no cabe en la memoria de este móvil. Puedes rellenar las fichas a mano.');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+guiar();

@@ -1,17 +1,23 @@
 import { deBase64, punto } from './vectores.js';
 // Compara los números de una foto con los de cada etiqueta y ordena por parecido.
-export function prepararEtiquetas(json) {
-  const leer = (g) => Object.entries(g).map(([id, t]) => ({ id, v: deBase64(t) }));
-  return { tipos: leer(json.tipos), estampados: leer(json.estampados), colores: leer(json.colores) };
+// `extra` es la capa entrenada con herramientas/entrenar.py: corrige la nota de cada etiqueta.
+export function prepararEtiquetas(json, extra = {}) {
+  const leer = (n) => Object.entries(json[n]).map(([id, t]) => {
+    const x = extra[n]?.[id];
+    return { id, v: deBase64(t), w: x && deBase64(x.w), b: x?.b ?? 0, h: x?.h };
+  });
+  return { tipos: leer('tipos'), estampados: leer('estampados'), colores: leer('colores') };
 }
-function ordenar(v, lista) {
-  const p = lista.map((e) => ({ id: e.id, s: 100 * punto(v, e.v) }));
+const nota = (h, reparto) => (h ? Object.entries(reparto).reduce((a, [c, x]) => a + x * (h[c] ?? 0), 0) : 0);
+function ordenar(v, lista, reparto = {}) {
+  const p = lista.map((e) => ({ id: e.id, s: 100 * punto(v, e.v) + (e.w ? punto(v, e.w) + e.b : 0) + nota(e.h, reparto) }));
   const max = Math.max(...p.map((x) => x.s));
   const suma = p.reduce((a, x) => a + Math.exp(x.s - max), 0);
   return p.map((x) => ({ id: x.id, p: Math.exp(x.s - max) / suma })).sort((a, b) => b.p - a.p);
 }
-export function clasificar(v, etiquetas) {
-  return { tipos: ordenar(v, etiquetas.tipos), estampados: ordenar(v, etiquetas.estampados), colores: ordenar(v, etiquetas.colores) };
+// reparto: qué parte de la foto ocupa cada color (repartoColor)
+export function clasificar(v, etiquetas, reparto) {
+  return { tipos: ordenar(v, etiquetas.tipos), estampados: ordenar(v, etiquetas.estampados), colores: ordenar(v, etiquetas.colores, reparto) };
 }
 // RGBA de 224×224 → entrada del modelo (valores entre -1 y 1, por canales)
 export function aEntrada(rgba) {

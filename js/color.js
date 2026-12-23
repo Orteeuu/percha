@@ -14,8 +14,8 @@ const paleta = Object.entries(COLORES).map(([id, c]) => ({
 // La luz cambia mucho la luminosidad de una foto y poco el tono: pesa menos.
 const dist = (a, b) => Math.hypot((a[0] - b[0]) * 0.7, a[1] - b[1], a[2] - b[2]);
 
-// Color principal: ignora los píxeles parecidos al borde (el fondo) y da más peso al centro.
-export function colorPrincipal(rgba, n = 224) {
+// Reparto de colores: ignora los píxeles parecidos al borde (el fondo) y da más peso al centro.
+export function repartoColor(rgba, n = 224) {
   const borde = [0, 0, 0]; let nb = 0;
   const lab = (x, y) => { const i = (y * n + x) * 4; return aLab(rgba[i], rgba[i + 1], rgba[i + 2]); };
   const bordes = [];
@@ -37,5 +37,7 @@ export function colorPrincipal(rgba, n = 224) {
   };
   let r = contar(true);
   if (r.total < 180) r = contar(false); // prenda del mismo color que el fondo
-  return Object.entries(r.votos).sort((a, b) => b[1] - a[1])[0][0];
+  for (const k in r.votos) r.votos[k] /= r.total;
+  return r.votos; // { negro: 0.7, blanco: 0.3 }
 }
+export const colorPrincipal = (rgba) => Object.entries(repartoColor(rgba)).sort((a, b) => b[1] - a[1])[0][0];

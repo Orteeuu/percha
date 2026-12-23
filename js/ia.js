@@ -1,4 +1,5 @@
 import { prepararEtiquetas, clasificar } from './clasificar.js';
+import { repartoColor } from './color.js';
 // Si Safari se queda sin memoria, recarga la página sin avisar. Esta marca lo
 // detecta en el siguiente arranque y la app pasa a modo manual.
 const MARCA = 'percha-ia-en-curso', APAGADA = 'percha-ia-apagada';
@@ -48,10 +49,10 @@ function pedir(datos) {
   });
 }
 export async function analizar(rgba) {
-  etiquetas ??= fetch(new URL('../data/etiquetas.json', import.meta.url))
-    .then((r) => r.json()).then(prepararEtiquetas).catch((e) => { etiquetas = undefined; throw e; });
+  const leer = (n) => fetch(new URL(`../data/${n}.json`, import.meta.url)).then((r) => r.json());
+  etiquetas ??= Promise.all([leer('etiquetas'), leer('entrenado')]).then(([e, x]) => prepararEtiquetas(e, x)).catch((e) => { etiquetas = undefined; throw e; });
   const lista = await etiquetas;
   const { v, ms } = await pedir({ rgba });
   localStorage.setItem('percha-ia-ms', ms);
-  return { v, ms, ...clasificar(v, lista) };
+  return { v, ms, ...clasificar(v, lista, repartoColor(rgba)) };
 }

@@ -1,5 +1,6 @@
 import { TIPOS, COLORES, OCASIONES, TIEMPOS } from './catalogo.js';
 import { normalizar, punto } from './vectores.js';
+import { T } from './idioma.js';
 
 const media = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
 
@@ -122,15 +123,16 @@ export function generar(armario, op) {
   return salida.length ? salida : lista.slice(0, 5);
 }
 
-export function explicar(o, { ocasion, tiempo }) {
+export function explicar(o) {
   const vivos = [...new Set(o.prendas.map((p) => p.color))].filter((c) => !COLORES[c].neutro);
-  const f = [];
-  if (vivos.length === 0) f.push('Tonos neutros, fáciles de combinar');
-  else if (vivos.length === 1) f.push(`El ${COLORES[vivos[0]].nombre.toLowerCase()} destaca sobre tonos neutros`);
-  else if (o.partes.color >= 0.7) f.push(`${vivos.slice(0, 2).map((c) => COLORES[c].nombre).join(' y ').toLowerCase().replace(/^./, (x) => x.toUpperCase())} van bien juntos`);
-  else f.push('Mezcla de colores atrevida');
-  if (o.gusto > 0.15) f.push('se parece a lo que te gusta');
-  else if (o.partes.formal < 0.45) f.push(`es lo más cercano que tienes para ${OCASIONES[ocasion].nombre.toLowerCase()}`);
-  else if (o.partes.tiempo < 0.4) f.push(`te falta ropa para ${TIEMPOS[tiempo].nombre.toLowerCase()}`);
-  return f.join(', y ').replace(', y es lo', '; es lo').replace(', y te falta', '; te falta') + '.';
+  const color = (c) => T(COLORES[c].nombre).toLowerCase();
+  let f;
+  if (vivos.length === 0) f = T('Tonos neutros, fáciles de combinar');
+  else if (vivos.length === 1) f = T('Destaca un toque de {0} sobre tonos neutros', color(vivos[0]));
+  else if (o.partes.color >= 0.7) f = T('{0} y {1} van bien juntos', T(COLORES[vivos[0]].nombre), color(vivos[1]));
+  else f = T('Mezcla de colores atrevida');
+  if (o.gusto > 0.15) return T('{0}, y se parece a lo que te gusta.', f);
+  if (o.partes.formal < 0.45) return T('{0}; es lo más cercano que tienes para este plan.', f);
+  if (o.partes.tiempo < 0.4) return T('{0}; te falta ropa para este tiempo.', f);
+  return f + '.';
 }
