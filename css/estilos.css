@@ -55,7 +55,6 @@ nav .mas svg{width:28px;height:28px}nav button:active,.boton:active,.redondo:act
 .redondo{display:grid;justify-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--suave);min-width:76px}
 .redondo i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--carta);color:var(--tinta);transition:transform .12s}
 .redondo.si i{width:92px;border-radius:29px;background:var(--marca);color:var(--sobre)}.redondo.si svg{width:28px;height:28px}
-.dibujo{display:grid;place-items:center;padding:8%}.dibujo svg{width:100%;height:100%;min-height:0;filter:drop-shadow(0 8px 10px rgb(67 39 58/.14))}
 /* Armario */
 .rejilla{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
 .prenda{text-align:left;font-weight:650;min-width:0}.prenda .foto{display:block;border-radius:var(--r);overflow:hidden;margin-bottom:8px;isolation:isolate}.prenda img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}

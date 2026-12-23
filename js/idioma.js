@@ -42,10 +42,10 @@ const CA = {
   // Tu estilo
   'Tu estilo': 'El teu estil', 'Enséñame tu estilo': "Ensenya'm el teu estil", 'Seguir enseñándome tu estilo': 'Continuar ensenyant-me el teu estil', '¡Ya empiezo a conocer tu estilo!': 'Ja començo a conèixer el teu estil!',
   'Ya conozco tu estilo': 'Ja conec el teu estil', 'Lo usaré para proponerte outfits con tu ropa.': 'El faré servir per proposar-te outfits amb la teva roba.', 'Ver mis outfits': 'Veure els meus outfits',
-  'Lo combinó así otra persona. ¿Te lo pondrías?': 'Ho va combinar així una altra persona. T’ho posaries?', 'Ya tengo una idea. Cuantos más, mejor acierto.': 'Ja en tinc una idea. Com més, millor encerto.', 'Terminar': 'Acabar',
-  'Mira outfits que combinaron otras personas y dime cuáles te gustan. Así acierto más con tu ropa.': "Mira outfits que van combinar altres persones i digue'm quins t'agraden. Així encerto més amb la teva roba.",
-  '¿Empezar de cero?': 'Començar de zero?', 'Empezar de cero': 'Començar de zero', 'Olvidaré lo que has opinado sobre los outfits de otras personas.': "Oblidaré el que has opinat sobre els outfits d'altres persones.",
-  'En Ajustes puedes opinar sobre outfits de otras personas para que acierte más.': "A Ajustos pots opinar sobre outfits d'altres persones perquè encerti més.", 'Mejorando tus outfits. Tarda un poco': 'Millorant els teus outfits. Triga una mica',
+  '¿Te pondrías algo así?': 'Et posaries una cosa així?', 'Ya tengo una idea. Cuantos más, mejor acierto.': 'Ja en tinc una idea. Com més, millor encerto.', 'Terminar': 'Acabar',
+  'Mira estos outfits con ropa real y dime cuáles te gustan. Así acierto más con tu ropa.': "Mira aquests outfits amb roba real i digue'm quins t'agraden. Així encerto més amb la teva roba.",
+  '¿Empezar de cero?': 'Començar de zero?', 'Empezar de cero': 'Començar de zero', 'Olvidaré lo que has opinado sobre estos outfits.': 'Oblidaré el que has opinat sobre aquests outfits.',
+  'En Ajustes puedes opinar sobre outfits de ejemplo para que acierte más.': "A Ajustos pots opinar sobre outfits d'exemple perquè encerti més.", 'Mejorando tus outfits. Tarda un poco': 'Millorant els teus outfits. Triga una mica',
   'Para saber qué combina uso fitcheck, de Erenalp Tunay (licencia CC BY-NC 4.0), y para reconocer la ropa, FashionCLIP.': "Per saber què combina faig servir fitcheck, d'Erenalp Tunay (llicència CC BY-NC 4.0), i per reconèixer la roba, FashionCLIP.",
   'La página y la IA se descargan de GitHub, que puede ver tu dirección IP, como cualquier web.': 'La pàgina i la IA es descarreguen de GitHub, que pot veure la teva adreça IP, com qualsevol web.',
   // Guía

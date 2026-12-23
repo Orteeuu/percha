@@ -31,7 +31,7 @@ Está en español y catalán: las frases viven en `js/idioma.js`.
 
 fitcheck puntúa si las prendas combinan, y unas reglas ajustan el plan, el tiempo y los choques de color. En 483 conjuntos reales comparados con prendas al azar, las reglas solas aciertan el 54 %, fitcheck el 76 % y los dos juntos el 77 %.
 
-`data/gustos.json` describe 44 conjuntos hechos por personas (tipo, color y números, sin fotos), sacados de [Marqo/polyvore](https://huggingface.co/datasets/Marqo/polyvore). La app los dibuja con `js/dibujos.js`.
+`data/gustos.json` tiene los looks de "Tu estilo": prendas de `looks/` combinadas a mano, algunas siguiendo tendencias publicadas. Las fotos son de [clothing-dataset](https://github.com/alexeygrigorev/clothing-dataset) (CC0), con el fondo quitado.
 
 ## Entrenamiento
 

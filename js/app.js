@@ -6,7 +6,6 @@ import { colorPrincipal } from './color.js';
 import { aBase64, deBase64 } from './vectores.js';
 import { generar, explicar, queFalta, crearGusto, clave } from './outfits.js';
 import { cargarRed, lectorTextos } from './red.js';
-import { dibujar } from './dibujos.js';
 import { crearGuia, perchas, reiniciar } from './guia.js';
 import { T, IDIOMAS, idioma, ponerIdioma } from './idioma.js';
 
@@ -164,9 +163,10 @@ function vistaOutfits() {
     h('div.acciones', null, redondo('', 'no', 'No me gusta', () => votar(o, -1)), redondo('.si', 'guardados', 'Me gusta', () => votar(o, 1)), redondo('', 'otro', 'Otro', siguiente))];
 }
 
-/* ---------- Tu estilo: opinar sobre outfits que llevaron otras personas ---------- */
+/* ---------- Tu estilo: opinar sobre outfits de ejemplo con ropa real ---------- */
 let ejemplos = null;
-const opinados = () => new Set(E.votos.filter((v) => v.ejemplo !== undefined).map((v) => v.ejemplo));
+const opinados = () => new Set(E.votos.map((v) => v.ejemplo).filter((id) => ejemplos?.lista.some((o) => o.id === id)));
+const fotoLook = (f) => new URL(`../looks/${f}.jpg`, import.meta.url).href;
 const META = 10; // con unos diez votos ya se nota
 const irA = (s) => { E.seccion = s; pintar(); vista.scrollTop = 0; };
 const hayEstilo = () => ejemplos && opinados().size < ejemplos.lista.length;
@@ -183,10 +183,11 @@ function vistaEstilo() {
   const ya = opinados(), o = ejemplos?.lista.find((x) => !ya.has(x.id));
   const cab = h('header', null, h('h1', null, 'Tu estilo'), h('span.suave', null, T('{0} de {1}', ya.size, ejemplos?.lista.length ?? 0)));
   if (!o) return [cab, h('div.vacio', null, perchas(h), h('h2', null, 'Ya conozco tu estilo'), h('p.suave', null, 'Lo usaré para proponerte outfits con tu ropa.'), h('button.boton', { onclick: () => irA('outfits') }, 'Ver mis outfits'))];
-  const dibujo = h(`div.collage.n${o.p.length}`, { role: 'img', 'aria-label': o.p.map(([tipo, color]) => nombre({ tipo, color })).join('; ') },
-    o.p.map(([tipo, color, estampado = 'liso']) => tinte(h('div.pieza.dibujo', null, dibujar({ tipo, color, estampado })), { color })));
+  const look = collage(o.p.map(([tipo, color, foto]) => ({ tipo, color, foto: fotoLook(foto) })));
+  // Las fotos del siguiente se piden ya, para que al opinar salga sin espera.
+  for (const [, , foto] of ejemplos.lista.find((x) => x !== o && !ya.has(x.id))?.p ?? []) new Image().src = fotoLook(foto);
   const redondo = (cl, ic, t, v) => h(`button.redondo${cl}`, { onclick: () => opinar(o, v) }, h('i', null, icono(ic)), t);
-  return [cab, deslizable(dibujo, (v) => opinar(o, v)), h('p.motivo', null, ya.size < META ? 'Lo combinó así otra persona. ¿Te lo pondrías?' : 'Ya tengo una idea. Cuantos más, mejor acierto.'),
+  return [cab, deslizable(look, (v) => opinar(o, v)), h('p.motivo', null, ya.size < META ? '¿Te pondrías algo así?' : 'Ya tengo una idea. Cuantos más, mejor acierto.'),
     h('div.acciones', null, redondo('', 'no', 'No me gusta', -1), redondo('.si', 'guardados', 'Me gusta', 1),
       h('button.redondo', { onclick: () => irA('outfits') }, h('i', null, icono('listo')), 'Terminar'))];
 }
@@ -234,9 +235,9 @@ function vistaAjustes() {
     h('section.bloque', null, h('h2', null, 'Idioma'), selectorIdioma(pintar)),
     !instalada() && h('section.bloque', null, h('h2', null, 'Instalar en el móvil'), pasosInstalar(), esIOS && h('p.suave', null, 'Hazlo antes de añadir ropa: el icono y Safari guardan armarios separados.')),
     ejemplos && h('section.bloque', null, h('h2', null, 'Tu estilo'),
-      h('p.suave', null, 'Mira outfits que combinaron otras personas y dime cuáles te gustan. Así acierto más con tu ropa.'),
+      h('p.suave', null, 'Mira estos outfits con ropa real y dime cuáles te gustan. Así acierto más con tu ropa.'),
       botonEstilo(),
-      opinados().size > 0 && h('button.boton.nada', { onclick: () => confirmar('¿Empezar de cero?', 'Olvidaré lo que has opinado sobre los outfits de otras personas.', 'Empezar de cero', async () => {
+      opinados().size > 0 && h('button.boton.nada', { onclick: () => confirmar('¿Empezar de cero?', 'Olvidaré lo que has opinado sobre estos outfits.', 'Empezar de cero', async () => {
         for (const v of E.votos.filter((x) => x.ejemplo !== undefined)) await db.borrar('votos', v.id);
         await cargar(); E.lista = []; irA('estilo');
       }) }, 'Empezar de cero')),
@@ -417,7 +418,7 @@ const guiaOutfit = () => !hoja.open && G('outfit', !$('.acciones') ? [] : [
   { en: '.redondo.si', t: 'Me gusta', d: 'Lo guarda en Guardados y aprende tu estilo. También puedes deslizar el outfit a la derecha.' },
   { en: '.redondo:first-child', t: 'No me gusta', d: 'No te lo volverá a proponer. También puedes deslizar a la izquierda.' },
   { en: '.redondo:last-child', t: 'Otro', d: 'Te enseña una combinación distinta sin opinar sobre esta.' },
-  { en: '#menu button:last-child', t: 'Tu estilo', d: 'En Ajustes puedes opinar sobre outfits de otras personas para que acierte más.' }]);
+  { en: '#menu button:last-child', t: 'Tu estilo', d: 'En Ajustes puedes opinar sobre outfits de ejemplo para que acierte más.' }]);
 async function guiar() {
   await G('menu', [
     { t: '¡Hola! Soy tu armario', d: 'Haz fotos a tu ropa y te propongo qué ponerte. Te enseño cómo va en un momento.', extra: (repintar) => selectorIdioma(() => { pintar(); repintar(); }), boton: 'Empezar' },
