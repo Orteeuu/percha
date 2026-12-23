@@ -59,6 +59,6 @@ for grupo, mapa, campo, igual in (('colores', COLOR, 'baseColour', IGUAL_C), ('t
     print(f'{grupo}: {len(av)} para entrenar, {len(t)} de examen, l2={l2:g}\n  antes {ok0.mean():.1%} (media por clase {por(ok0):.1%}) -> después {ok1.mean():.1%} (media por clase {por(ok1):.1%})')
     print('  por clase:', ', '.join(f'{ids[c]} {ok0[y[t]==c].mean():.0%}>{ok1[y[t]==c].mean():.0%}({(y[t]==c).sum()})' for c in np.unique(y[t])))
     d64 = lambda x: base64.b64encode(np.asarray(x, np.float32).tobytes()).decode()
-    salida[grupo] = {ids[c]: {'w': d64(W[:768, c] * 10), 'b': round(float(b[c]), 4), **({'h': {ids[i]: round(float(W[768 + i, c] * 3), 3) for i in range(len(ids))}} if H.shape[1] else {})} for c in range(len(ids)) if vis[c]}
+    salida[grupo] = {ids[c]: {'w': d64(W[:E.shape[1], c] * 10), 'b': round(float(b[c]), 4), **({'h': {ids[i]: round(float(W[E.shape[1] + i, c] * 3), 3) for i in range(len(ids))}} if H.shape[1] else {})} for c in range(len(ids)) if vis[c]}
 if '--guardar' in sys.argv:
     json.dump(salida, open(raiz + '/data/entrenado.json', 'w')); print('guardado')

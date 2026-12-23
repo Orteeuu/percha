@@ -2,18 +2,19 @@ import * as ort from '../vendor/ort.wasm.min.mjs';
 import { aEntrada } from './clasificar.js';
 import { normalizar } from './vectores.js';
 
-const MODELO = 'https://huggingface.co/Marqo/marqo-fashionSigLIP/resolve/main/onnx/vision_model_q4.onnx';
-const CACHE = 'percha-modelo-v1';
+const MODELO = new URL('../modelo/fashionclip-q4.onnx', import.meta.url).href;
+const CACHE = 'percha-modelo-v2';
 ort.env.wasm.wasmPaths = new URL('../vendor/', import.meta.url).href;
 ort.env.wasm.numThreads = 1; // varios hilos necesitan cabeceras que el alojamiento gratuito no siempre da
 
 async function descargar() {
+  caches.delete('percha-modelo-v1').catch(() => {}); // el modelo anterior ya no se usa
   const cache = await caches.open(CACHE).catch(() => null);
   const previa = await cache?.match(MODELO);
   if (previa) return new Uint8Array(await previa.arrayBuffer());
   const r = await fetch(MODELO);
   if (!r.ok) throw new Error('descarga');
-  const total = Number(r.headers.get('content-length')) || 61.2e6;
+  const total = Number(r.headers.get('content-length')) || 63.7e6;
   const trozos = [];
   let hecho = 0;
   const lector = r.body.getReader();

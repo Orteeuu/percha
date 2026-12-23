@@ -19,9 +19,10 @@ function ordenar(v, lista, reparto = {}) {
 export function clasificar(v, etiquetas, reparto) {
   return { tipos: ordenar(v, etiquetas.tipos), estampados: ordenar(v, etiquetas.estampados), colores: ordenar(v, etiquetas.colores, reparto) };
 }
-// RGBA de 224×224 → entrada del modelo (valores entre -1 y 1, por canales)
+// RGBA de 224×224 → entrada de FashionCLIP (por canales, con la media y el contraste que espera)
+const MEDIA = [0.48145466, 0.4578275, 0.40821073], CONTRASTE = [0.26862954, 0.26130258, 0.27577711];
 export function aEntrada(rgba) {
   const n = 224 * 224, f = new Float32Array(3 * n);
-  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) f[c * n + i] = rgba[i * 4 + c] / 127.5 - 1;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) f[c * n + i] = (rgba[i * 4 + c] / 255 - MEDIA[c]) / CONTRASTE[c];
   return f;
 }
